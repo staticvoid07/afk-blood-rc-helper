@@ -94,6 +94,17 @@ public interface AfkBloodRcHelperConfig extends Config
 		return Notification.OFF;
 	}
 
+	@ConfigItem(
+		keyName = "inventoryTint",
+		name = "Tint Inventory",
+		description = "Whether the idle and active screen tints cover the inventory. 'Not while chiseling' keeps it clear so you can chisel manually.",
+		position = 6
+	)
+	default InventoryTint inventoryTint()
+	{
+		return InventoryTint.ALWAYS;
+	}
+
 	@Range(min = 0, max = 5000)
 	@Units(Units.MILLISECONDS)
 	@ConfigItem(
@@ -329,5 +340,17 @@ public interface AfkBloodRcHelperConfig extends Config
 	default Color activeTintColor()
 	{
 		return new Color(0, 255, 0, 64);
+	}
+
+	@ConfigItem(
+		keyName = "activeTintOnlyMining",
+		name = "Only While Mining",
+		description = "Only show the active tint during the mining stage.",
+		section = sectionActiveTint,
+		position = 3
+	)
+	default boolean activeTintOnlyMining()
+	{
+		return false;
 	}
 }

@@ -3,8 +3,12 @@ package com.afkbloodrchelper;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.geom.Area;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
@@ -49,7 +53,7 @@ class TintOverlay extends Overlay
 				tint(graphics, plugin.currentIdleTintColor());
 			}
 		}
-		else if (config.activeTint())
+		else if (config.activeTint() && (!config.activeTintOnlyMining() || plugin.getStage() == Stage.MINE))
 		{
 			tint(graphics, config.activeTintColor());
 		}
@@ -59,6 +63,27 @@ class TintOverlay extends Overlay
 	private void tint(Graphics2D graphics, Color color)
 	{
 		graphics.setColor(color);
-		graphics.fillRect(0, 0, client.getCanvasWidth(), client.getCanvasHeight());
+		Rectangle canvas = new Rectangle(0, 0, client.getCanvasWidth(), client.getCanvasHeight());
+		Rectangle inventory = config.inventoryTint().tints(plugin.getStage()) ? null : inventoryBounds();
+		if (inventory == null)
+		{
+			graphics.fill(canvas);
+			return;
+		}
+		Area area = new Area(canvas);
+		area.subtract(new Area(inventory));
+		graphics.fill(area);
+	}
+
+	/** Bounds of the inventory item grid, or null when the inventory tab isn't showing. */
+	private Rectangle inventoryBounds()
+	{
+		Widget inventory = client.getWidget(InterfaceID.Inventory.ITEMS);
+		if (inventory == null || inventory.isHidden())
+		{
+			return null;
+		}
+		Rectangle bounds = inventory.getBounds();
+		return bounds.isEmpty() ? null : bounds;
 	}
 }
