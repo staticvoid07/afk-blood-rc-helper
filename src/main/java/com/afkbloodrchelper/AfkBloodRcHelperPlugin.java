@@ -13,6 +13,8 @@ import net.runelite.api.Client;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.MenuAction;
+import net.runelite.api.Point;
 import net.runelite.api.Player;
 import net.runelite.api.Scene;
 import net.runelite.api.Tile;
@@ -28,6 +30,7 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.GroundObjectDespawned;
 import net.runelite.api.events.GroundObjectSpawned;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.WallObjectDespawned;
 import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.gameval.InterfaceID;
@@ -39,9 +42,11 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.input.KeyManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.HotkeyListener;
 
 @Slf4j
 @PluginDescriptor(
@@ -78,6 +83,9 @@ public class AfkBloodRcHelperPlugin extends Plugin
 
 	@Inject
 	private Notifier notifier;
+
+	@Inject
+	private KeyManager keyManager;
 
 	@Inject
 	private HighlightOverlay highlightOverlay;
@@ -176,6 +184,32 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	 */
 	private TripState tripState = new TripState();
 
+	/** Toggled by the pause hotkey; hides the idle and active screen tints. */
+	@Getter(AccessLevel.PACKAGE)
+	private volatile boolean tintPaused;
+
+	/**
+	 * Last click cross the game drew (it's hidden under the tint, so the tint overlay redraws it).
+	 * crossCycle is the game cycle of the click, or -1 for none.
+	 */
+	@Getter(AccessLevel.PACKAGE)
+	private int crossX;
+	@Getter(AccessLevel.PACKAGE)
+	private int crossY;
+	@Getter(AccessLevel.PACKAGE)
+	private boolean crossRed;
+	@Getter(AccessLevel.PACKAGE)
+	private int crossCycle = -1;
+
+	private final HotkeyListener pauseTintListener = new HotkeyListener(() -> config.pauseTintHotkey())
+	{
+		@Override
+		public void hotkeyPressed()
+		{
+			tintPaused = !tintPaused;
+		}
+	};
+
 	@Override
 	protected void startUp()
 	{
@@ -185,6 +219,7 @@ public class AfkBloodRcHelperPlugin extends Plugin
 		overlayManager.add(infoPanelOverlay);
 		overlayManager.add(pathOverlay);
 		overlayManager.add(pathMinimapOverlay);
+		keyManager.registerKeyListener(pauseTintListener);
 
 		clientThread.invokeLater(() ->
 		{
@@ -205,6 +240,8 @@ public class AfkBloodRcHelperPlugin extends Plugin
 		overlayManager.remove(infoPanelOverlay);
 		overlayManager.remove(pathOverlay);
 		overlayManager.remove(pathMinimapOverlay);
+		keyManager.unregisterKeyListener(pauseTintListener);
+		tintPaused = false;
 		clearObjects();
 		resetSessionState();
 	}
@@ -447,6 +484,40 @@ public class AfkBloodRcHelperPlugin extends Plugin
 				}
 			}
 		}
+	}
+
+	// ------------------------------------------------------------------------------------
+	// Click cross
+	// ------------------------------------------------------------------------------------
+
+	/** Runs after other plugins so a click they consumed (which the game never sees) draws no cross. */
+	@Subscribe(priority = -1)
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		if (event.isConsumed())
+		{
+			return;
+		}
+		MenuAction action = event.getMenuAction();
+		if (action != MenuAction.WALK && !isRedCrossAction(action))
+		{
+			return;
+		}
+		Point mouse = client.getMouseCanvasPosition();
+		crossX = mouse.getX();
+		crossY = mouse.getY();
+		crossRed = action != MenuAction.WALK;
+		crossCycle = client.getGameCycle();
+	}
+
+	/** Scene interactions the game marks with a red cross: objects, NPCs, players, ground items, world entities. */
+	private static boolean isRedCrossAction(MenuAction action)
+	{
+		int id = action.getId();
+		return (id >= MenuAction.WIDGET_TARGET_ON_GAME_OBJECT.getId() && id <= MenuAction.GROUND_ITEM_FIFTH_OPTION.getId())
+			|| (id >= MenuAction.PLAYER_FIRST_OPTION.getId() && id <= MenuAction.PLAYER_EIGHTH_OPTION.getId())
+			|| (id >= MenuAction.WORLD_ENTITY_FIRST_OPTION.getId() && id <= MenuAction.WORLD_ENTITY_FIFTH_OPTION.getId())
+			|| action == MenuAction.GAME_OBJECT_FIFTH_OPTION;
 	}
 
 	// ------------------------------------------------------------------------------------

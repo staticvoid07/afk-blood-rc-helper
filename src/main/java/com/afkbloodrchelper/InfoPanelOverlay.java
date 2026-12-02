@@ -28,8 +28,7 @@ class InfoPanelOverlay extends OverlayPanel
 		this.config = config;
 
 		setPosition(OverlayPosition.TOP_LEFT);
-		// Same layer as the full-screen tint. Within a layer, DYNAMIC overlays (the tint and
-		// highlights) render before positioned ones, so the panel draws on top of the tint.
+		// Above the full-screen tint (which draws on ABOVE_WIDGETS), so the panel stays untinted.
 		setLayer(OverlayLayer.ALWAYS_ON_TOP);
 		setPriority(PRIORITY_MED);
 	}
@@ -86,6 +85,15 @@ class InfoPanelOverlay extends OverlayPanel
 			.right(plugin.isIdle() ? "Idle" : "Active")
 			.rightColor(plugin.isIdle() ? Color.ORANGE : Color.GREEN)
 			.build());
+
+		if (plugin.isTintPaused())
+		{
+			panelComponent.getChildren().add(LineComponent.builder()
+				.left("Screen tint:")
+				.right("Paused")
+				.rightColor(Color.GRAY)
+				.build());
+		}
 
 		Step step = plugin.getStep();
 		if (step != null)

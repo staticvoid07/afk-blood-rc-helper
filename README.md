@@ -16,7 +16,7 @@ Assumes 73+ Agility (uses the 69 and 73 shortcuts) and blood runes only.
 - **Step Closer to Blood Altar (optional):** after venerating the second load, step a few tiles south of the Dark Altar and click the Blood Altar from there.
 - **Path lines:** walking path to the next destination on the floor and/or minimap.
 - **Inventory highlight:** chisel, dark essence block and inactive blood essence.
-- **Screen tint:** idle and active tints cover the whole client, including the side panels. The inventory can be left untinted always or just while chiseling (for manual chiseling), and the active tint can be limited to the mining stage.
+- **Screen tint:** idle and active tints cover the whole client, including the side panels. The inventory can be left untinted always or just while chiseling (for manual chiseling), and the active tint can be limited to the mining stage. Tooltips, the right-click menu and the click cross stay visible on top, and a hotkey pauses or resumes the tint.
 - **Info panel:** current stage, load (1/2 or 2/2), whether you carry fragments, and the next step.
 - **Survives relogs:** which load you're on is saved per account and restored on login.
 

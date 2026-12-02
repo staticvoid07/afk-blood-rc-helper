@@ -6,6 +6,7 @@ import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
+import net.runelite.client.config.Keybind;
 import net.runelite.client.config.Notification;
 import net.runelite.client.config.Range;
 import net.runelite.client.config.Units;
@@ -116,6 +117,17 @@ public interface AfkBloodRcHelperConfig extends Config
 	default InventoryTint inventoryTint()
 	{
 		return InventoryTint.ALWAYS;
+	}
+
+	@ConfigItem(
+		keyName = "pauseTintHotkey",
+		name = "Pause Tint Hotkey",
+		description = "Press to pause or resume the idle and active screen tints.",
+		position = 8
+	)
+	default Keybind pauseTintHotkey()
+	{
+		return Keybind.NOT_SET;
 	}
 
 	@Range(min = 0, max = 5000)
