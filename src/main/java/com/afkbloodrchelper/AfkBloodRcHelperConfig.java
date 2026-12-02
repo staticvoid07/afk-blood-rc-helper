@@ -94,11 +94,24 @@ public interface AfkBloodRcHelperConfig extends Config
 		return Notification.OFF;
 	}
 
+	@Range(min = 0)
+	@Units(Units.SECONDS)
+	@ConfigItem(
+		keyName = "renotifyInterval",
+		name = "Re-notify Interval",
+		description = "Repeat the action-needed notification every this many seconds while you stay idle. 0 notifies only once.",
+		position = 6
+	)
+	default int renotifyInterval()
+	{
+		return 0;
+	}
+
 	@ConfigItem(
 		keyName = "inventoryTint",
 		name = "Tint Inventory",
 		description = "Whether the idle and active screen tints cover the inventory. 'Not while chiseling' keeps it clear so you can chisel manually.",
-		position = 6
+		position = 7
 	)
 	default InventoryTint inventoryTint()
 	{

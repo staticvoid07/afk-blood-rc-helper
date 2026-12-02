@@ -123,6 +123,8 @@ public class AfkBloodRcHelperPlugin extends Plugin
 
 	/** True once a notification was sent for the current "action needed" stretch; reset when busy again. */
 	private boolean notifiedForAction;
+	/** When the last action-needed notification went out, for re-notifying while still idle. */
+	private long lastNotifyMillis;
 	private WorldPoint promptLocation;
 	private InventoryState promptInventory;
 	private Stage promptStage;
@@ -665,9 +667,14 @@ public class AfkBloodRcHelperPlugin extends Plugin
 			notifiedForAction = false;
 			return;
 		}
-		if (!notifiedForAction)
+		long now = System.currentTimeMillis();
+		int renotifySeconds = config.renotifyInterval();
+		boolean renotifyDue = notifiedForAction && renotifySeconds > 0
+			&& now - lastNotifyMillis >= renotifySeconds * 1000L;
+		if (!notifiedForAction || renotifyDue)
 		{
 			notifiedForAction = true;
+			lastNotifyMillis = now;
 			if (config.notifyAction().isEnabled())
 			{
 				notifier.notify(config.notifyAction(), "Blood RC: " + step.getText());
