@@ -130,6 +130,17 @@ public interface AfkBloodRcHelperConfig extends Config
 		return Keybind.NOT_SET;
 	}
 
+	@ConfigItem(
+		keyName = "redrawClickCross",
+		name = "Redraw Click Cross",
+		description = "Redraw the yellow/red click cross on top in the blood runecrafting area. 'With tint' only while a screen tint (which otherwise covers it) is showing.",
+		position = 9
+	)
+	default ClickCross redrawClickCross()
+	{
+		return ClickCross.OFF;
+	}
+
 	@Range(min = 0, max = 5000)
 	@Units(Units.MILLISECONDS)
 	@ConfigItem(

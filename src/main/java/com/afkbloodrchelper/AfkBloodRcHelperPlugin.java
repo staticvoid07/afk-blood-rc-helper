@@ -2,6 +2,7 @@ package com.afkbloodrchelper;
 
 import com.google.inject.Provides;
 import java.awt.Color;
+import java.awt.event.MouseEvent;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
@@ -43,6 +44,8 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.input.KeyManager;
+import net.runelite.client.input.MouseAdapter;
+import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -88,6 +91,9 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	private KeyManager keyManager;
 
 	@Inject
+	private MouseManager mouseManager;
+
+	@Inject
 	private HighlightOverlay highlightOverlay;
 
 	@Inject
@@ -95,6 +101,9 @@ public class AfkBloodRcHelperPlugin extends Plugin
 
 	@Inject
 	private TintOverlay tintOverlay;
+
+	@Inject
+	private ClickCrossOverlay clickCrossOverlay;
 
 	@Inject
 	private InfoPanelOverlay infoPanelOverlay;
@@ -201,6 +210,25 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	@Getter(AccessLevel.PACKAGE)
 	private int crossCycle = -1;
 
+	/**
+	 * Where the mouse was last pressed, in canvas coordinates (stretched mode translates the event
+	 * before it gets here). The game draws its cross at the press point, and the click is only
+	 * handled a client cycle or more later, by when the mouse may have moved. -1 until a press.
+	 */
+	private volatile int lastPressX = -1;
+	private volatile int lastPressY = -1;
+
+	private final MouseAdapter pressListener = new MouseAdapter()
+	{
+		@Override
+		public MouseEvent mousePressed(MouseEvent event)
+		{
+			lastPressX = event.getX();
+			lastPressY = event.getY();
+			return event;
+		}
+	};
+
 	private final HotkeyListener pauseTintListener = new HotkeyListener(() -> config.pauseTintHotkey())
 	{
 		@Override
@@ -214,12 +242,14 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	protected void startUp()
 	{
 		overlayManager.add(tintOverlay);
+		overlayManager.add(clickCrossOverlay);
 		overlayManager.add(highlightOverlay);
 		overlayManager.add(inventoryHighlightOverlay);
 		overlayManager.add(infoPanelOverlay);
 		overlayManager.add(pathOverlay);
 		overlayManager.add(pathMinimapOverlay);
 		keyManager.registerKeyListener(pauseTintListener);
+		mouseManager.registerMouseListener(pressListener);
 
 		clientThread.invokeLater(() ->
 		{
@@ -235,12 +265,14 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	protected void shutDown()
 	{
 		overlayManager.remove(tintOverlay);
+		overlayManager.remove(clickCrossOverlay);
 		overlayManager.remove(highlightOverlay);
 		overlayManager.remove(inventoryHighlightOverlay);
 		overlayManager.remove(infoPanelOverlay);
 		overlayManager.remove(pathOverlay);
 		overlayManager.remove(pathMinimapOverlay);
 		keyManager.unregisterKeyListener(pauseTintListener);
+		mouseManager.unregisterMouseListener(pressListener);
 		tintPaused = false;
 		clearObjects();
 		resetSessionState();
@@ -503,9 +535,16 @@ public class AfkBloodRcHelperPlugin extends Plugin
 		{
 			return;
 		}
-		Point mouse = client.getMouseCanvasPosition();
-		crossX = mouse.getX();
-		crossY = mouse.getY();
+		int x = lastPressX;
+		int y = lastPressY;
+		if (x < 0 || y < 0)
+		{
+			Point mouse = client.getMouseCanvasPosition();
+			x = mouse.getX();
+			y = mouse.getY();
+		}
+		crossX = x;
+		crossY = y;
 		crossRed = action != MenuAction.WALK;
 		crossCycle = client.getGameCycle();
 	}
@@ -937,6 +976,24 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	{
 		return flash(config.actionFlash(), config.actionColor(), config.actionColor2(),
 			config.actionColor1Time(), config.actionColor2Time());
+	}
+
+	/** The screen tint to draw right now (idle, active or paused), or null for none. */
+	Color currentTintColor()
+	{
+		if (levelUpOpen || tintPaused)
+		{
+			return null;
+		}
+		if (isIdle())
+		{
+			return config.idleTint() ? currentIdleTintColor() : null;
+		}
+		if (config.activeTint() && (!config.activeTintOnlyMining() || stage == Stage.MINE))
+		{
+			return config.activeTintColor();
+		}
+		return null;
 	}
 
 	Color currentIdleTintColor()
