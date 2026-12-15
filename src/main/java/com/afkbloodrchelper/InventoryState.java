@@ -1,5 +1,6 @@
 package com.afkbloodrchelper;
 
+import lombok.AllArgsConstructor;
 import lombok.Value;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
@@ -8,6 +9,7 @@ import net.runelite.api.ItemContainer;
  * Immutable snapshot of the inventory contents relevant to blood runecrafting.
  */
 @Value
+@AllArgsConstructor
 class InventoryState
 {
 	static final int INVENTORY_SIZE = 28;
@@ -19,6 +21,12 @@ class InventoryState
 	int activeEssence;
 	int freeSlots;
 	int bloodRunes;
+	boolean runePouch;
+
+	InventoryState(int dense, int dark, int fragments, int inactiveEssence, int activeEssence, int freeSlots, int bloodRunes)
+	{
+		this(dense, dark, fragments, inactiveEssence, activeEssence, freeSlots, bloodRunes, false);
+	}
 
 	static InventoryState read(ItemContainer container)
 	{
@@ -28,6 +36,7 @@ class InventoryState
 	static InventoryState read(Item[] items)
 	{
 		int dense = 0, dark = 0, fragments = 0, inactive = 0, active = 0, used = 0, bloodRunes = 0;
+		boolean runePouch = false;
 
 		// NOTE: the item array can be shorter than 28 (e.g. right after logging in when
 		// the trailing slots are empty), so free slots are counted from used slots.
@@ -59,8 +68,15 @@ class InventoryState
 				case BloodRcIds.BLOOD_RUNE:
 					bloodRunes += item.getQuantity();
 					break;
+				default:
+					if (BloodRcIds.RUNE_POUCHES.contains(item.getId()))
+					{
+						runePouch = true;
+					}
+					break;
 			}
 		}
-		return new InventoryState(dense, dark, fragments, inactive, active, Math.max(0, INVENTORY_SIZE - used), bloodRunes);
+		return new InventoryState(
+			dense, dark, fragments, inactive, active, Math.max(0, INVENTORY_SIZE - used), bloodRunes, runePouch);
 	}
 }

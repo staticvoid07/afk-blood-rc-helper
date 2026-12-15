@@ -197,4 +197,17 @@ public class TripStateTest
 			previous = current;
 		}
 	}
+
+	@Test
+	public void inventoryDetectsRunePouch()
+	{
+		Item[] withoutPouch = new Item[] { new Item(BloodRcIds.CHISEL, 1), new Item(BloodRcIds.BLOOD_RUNE, 250) };
+		InventoryState noPouch = InventoryState.read(withoutPouch);
+		assertFalse(noPouch.isRunePouch());
+		assertEquals(250, noPouch.getBloodRunes());
+
+		Item[] withPouch = new Item[] { new Item(BloodRcIds.CHISEL, 1), new Item(net.runelite.api.gameval.ItemID.DIVINE_RUNE_POUCH, 1) };
+		InventoryState pouch = InventoryState.read(withPouch);
+		assertTrue(pouch.isRunePouch());
+	}
 }

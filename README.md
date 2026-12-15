@@ -18,6 +18,7 @@ Assumes 73+ Agility (uses the 69 and 73 shortcuts) and blood runes only.
 - **Inventory highlight:** chisel, dark essence block and inactive blood essence.
 - **Screen tint:** idle and active tints cover the whole client, including the side panels. The inventory can be left untinted always or just while chiseling (for manual chiseling), and the active tint can be limited to the mining stage. Tooltips and the right-click menu stay visible on top, the click cross can optionally be redrawn on top (while tinted or always), and a hotkey pauses or resumes the tint.
 - **Info panel:** current stage, load (1/2 or 2/2), whether you carry fragments, and the next step.
+- **Session stats overlay:** tracks session time, blood runes crafted and runes/hr (including runes bound into a rune pouch), estimated profit/hr, Runecraft XP/hr, and completed trips/hr, with a right-click **Reset session** option on the overlay.
 - **Survives relogs:** which load you're on is saved per account and restored on login.
 
 ## Credits

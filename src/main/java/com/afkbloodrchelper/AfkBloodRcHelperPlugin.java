@@ -11,6 +11,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.EnumComposition;
+import net.runelite.api.EnumID;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
 import net.runelite.api.ItemContainer;
@@ -18,6 +20,7 @@ import net.runelite.api.MenuAction;
 import net.runelite.api.Point;
 import net.runelite.api.Player;
 import net.runelite.api.Scene;
+import net.runelite.api.Skill;
 import net.runelite.api.Tile;
 import net.runelite.api.TileObject;
 import net.runelite.api.coords.WorldArea;
@@ -37,12 +40,14 @@ import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.input.KeyManager;
 import net.runelite.client.input.MouseAdapter;
 import net.runelite.client.input.MouseManager;
@@ -62,6 +67,14 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	private static final String KEY_CRAFT_TRIP = "craftTrip";
 	private static final String KEY_FIRST_BIND_DONE = "firstBindDone";
 	private static final int ANIMATION_IDLE = -1;
+	private static final int[] RUNE_POUCH_TYPES = {
+		VarbitID.RUNE_POUCH_TYPE_1, VarbitID.RUNE_POUCH_TYPE_2, VarbitID.RUNE_POUCH_TYPE_3,
+		VarbitID.RUNE_POUCH_TYPE_4, VarbitID.RUNE_POUCH_TYPE_5, VarbitID.RUNE_POUCH_TYPE_6
+	};
+	private static final int[] RUNE_POUCH_QUANTITIES = {
+		VarbitID.RUNE_POUCH_QUANTITY_1, VarbitID.RUNE_POUCH_QUANTITY_2, VarbitID.RUNE_POUCH_QUANTITY_3,
+		VarbitID.RUNE_POUCH_QUANTITY_4, VarbitID.RUNE_POUCH_QUANTITY_5, VarbitID.RUNE_POUCH_QUANTITY_6
+	};
 
 	/**
 	 * How long an inventory change counts as activity. Covers short gaps without an animation,
@@ -83,6 +96,9 @@ public class AfkBloodRcHelperPlugin extends Plugin
 
 	@Inject
 	private OverlayManager overlayManager;
+
+	@Inject
+	private ItemManager itemManager;
 
 	@Inject
 	private Notifier notifier;
@@ -107,6 +123,9 @@ public class AfkBloodRcHelperPlugin extends Plugin
 
 	@Inject
 	private InfoPanelOverlay infoPanelOverlay;
+
+	@Inject
+	private StatsOverlay statsOverlay;
 
 	@Inject
 	private PathOverlay pathOverlay;
@@ -193,6 +212,9 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	 */
 	private TripState tripState = new TripState();
 
+	private final SessionStats sessionStats = new SessionStats();
+	private long bloodRunePrice;
+
 	/** Toggled by the pause hotkey; hides the idle and active screen tints. */
 	@Getter(AccessLevel.PACKAGE)
 	private volatile boolean tintPaused;
@@ -246,6 +268,7 @@ public class AfkBloodRcHelperPlugin extends Plugin
 		overlayManager.add(highlightOverlay);
 		overlayManager.add(inventoryHighlightOverlay);
 		overlayManager.add(infoPanelOverlay);
+		overlayManager.add(statsOverlay);
 		overlayManager.add(pathOverlay);
 		overlayManager.add(pathMinimapOverlay);
 		keyManager.registerKeyListener(pauseTintListener);
@@ -255,6 +278,7 @@ public class AfkBloodRcHelperPlugin extends Plugin
 		{
 			if (client.getGameState() == GameState.LOGGED_IN)
 			{
+				bloodRunePrice = itemManager.getItemPrice(BloodRcIds.BLOOD_RUNE);
 				loadTripState();
 				scanScene();
 			}
@@ -269,11 +293,14 @@ public class AfkBloodRcHelperPlugin extends Plugin
 		overlayManager.remove(highlightOverlay);
 		overlayManager.remove(inventoryHighlightOverlay);
 		overlayManager.remove(infoPanelOverlay);
+		overlayManager.remove(statsOverlay);
 		overlayManager.remove(pathOverlay);
 		overlayManager.remove(pathMinimapOverlay);
 		keyManager.unregisterKeyListener(pauseTintListener);
 		mouseManager.unregisterMouseListener(pressListener);
 		tintPaused = false;
+		bloodRunePrice = 0;
+		sessionStats.reset();
 		clearObjects();
 		resetSessionState();
 	}
@@ -300,10 +327,13 @@ public class AfkBloodRcHelperPlugin extends Plugin
 			case LOGIN_SCREEN:
 			case HOPPING:
 			case CONNECTION_LOST:
+				sessionStats.pause(System.currentTimeMillis());
 				clearObjects();
 				resetSessionState();
 				break;
 			case LOGGED_IN:
+				bloodRunePrice = itemManager.getItemPrice(BloodRcIds.BLOOD_RUNE);
+				sessionStats.resume(System.currentTimeMillis());
 				loadTripState();
 				break;
 		}
@@ -358,6 +388,53 @@ public class AfkBloodRcHelperPlugin extends Plugin
 	boolean isCraftTrip()
 	{
 		return tripState.isCraftTrip();
+	}
+
+	void resetStatsSession()
+	{
+		clientThread.invoke(() ->
+		{
+			int rcXp = client.getGameState() == GameState.LOGGED_IN
+				? client.getSkillExperience(Skill.RUNECRAFT)
+				: -1;
+			int totalRunes = client.getGameState() == GameState.LOGGED_IN && inventory != null
+				? totalBloodRunes(inventory)
+				: -1;
+			sessionStats.reset(rcXp, totalRunes);
+		});
+	}
+
+	SessionStats.Snapshot getStatsSnapshot()
+	{
+		return sessionStats.snapshot(System.currentTimeMillis(), bloodRunePrice);
+	}
+
+	private int totalBloodRunes(InventoryState inv)
+	{
+		if (inv == null)
+		{
+			return 0;
+		}
+		int total = inv.getBloodRunes();
+		if (!inv.isRunePouch())
+		{
+			return total;
+		}
+		EnumComposition runepouchEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
+		if (runepouchEnum == null)
+		{
+			return total;
+		}
+		for (int i = 0; i < RUNE_POUCH_TYPES.length; i++)
+		{
+			int type = client.getVarbitValue(RUNE_POUCH_TYPES[i]);
+			int qty = client.getVarbitValue(RUNE_POUCH_QUANTITIES[i]);
+			if (type > 0 && qty > 0 && runepouchEnum.getIntValue(type) == BloodRcIds.BLOOD_RUNE)
+			{
+				total += qty;
+			}
+		}
+		return total;
 	}
 
 	// ------------------------------------------------------------------------------------
@@ -605,6 +682,7 @@ public class AfkBloodRcHelperPlugin extends Plugin
 		inArea = BloodRcIds.REGIONS.contains(location.getRegionID());
 		if (!inArea)
 		{
+			sessionStats.update(null, null, 0, client.getSkillExperience(Skill.RUNECRAFT), false, System.currentTimeMillis());
 			stage = null;
 			step = null;
 			target = Target.NONE;
@@ -631,6 +709,13 @@ public class AfkBloodRcHelperPlugin extends Plugin
 		{
 			lastInventoryChangeMillis = System.currentTimeMillis();
 		}
+		sessionStats.update(
+			previousInventory,
+			current,
+			totalBloodRunes(current),
+			client.getSkillExperience(Skill.RUNECRAFT),
+			true,
+			System.currentTimeMillis());
 		// Venerating, binding or running out of blocks to chisel: show the next step right away.
 		boolean promptNow = TripState.venerated(previousInventory, current)
 			|| TripState.bound(previousInventory, current)

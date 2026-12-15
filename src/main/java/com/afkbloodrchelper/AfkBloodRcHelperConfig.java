@@ -38,6 +38,13 @@ public interface AfkBloodRcHelperConfig extends Config
 	)
 	String sectionActiveTint = "activeTint";
 
+	@ConfigSection(
+		name = "Session Stats",
+		description = "Track blood runes crafted, XP, profit and trips.",
+		position = 40
+	)
+	String sectionStats = "stats";
+
 	// ---- General ----
 
 	@ConfigItem(
@@ -388,5 +395,67 @@ public interface AfkBloodRcHelperConfig extends Config
 	default boolean activeTintOnlyMining()
 	{
 		return false;
+	}
+
+	// ---- Session Stats ----
+
+	@ConfigItem(
+		keyName = "showStats",
+		name = "Show Session Stats",
+		description = "Show the session stats overlay (runes/hr, profit, XP and trips). Right-click the overlay to reset.",
+		section = sectionStats,
+		position = 1
+	)
+	default boolean showStats()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "statsOnlyInArea",
+		name = "Only in RC Area",
+		description = "Only show the session stats overlay while in the blood runecrafting area.",
+		section = sectionStats,
+		position = 2
+	)
+	default boolean statsOnlyInArea()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "statsShowProfit",
+		name = "Show Profit",
+		description = "Show estimated profit and profit per hour based on Grand Exchange price.",
+		section = sectionStats,
+		position = 3
+	)
+	default boolean statsShowProfit()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "statsShowXp",
+		name = "Show RC XP",
+		description = "Show Runecraft XP gained and XP per hour.",
+		section = sectionStats,
+		position = 4
+	)
+	default boolean statsShowXp()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "statsShowTrips",
+		name = "Show Trips",
+		description = "Show completed blood altar trips and trips per hour.",
+		section = sectionStats,
+		position = 5
+	)
+	default boolean statsShowTrips()
+	{
+		return true;
 	}
 }

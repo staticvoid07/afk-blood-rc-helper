@@ -27,6 +27,12 @@ final class BloodRcIds
 	static final int BLOOD_ESSENCE_INACTIVE = ItemID.BLOOD_ESSENCE_INACTIVE;
 	static final int BLOOD_ESSENCE_ACTIVE = ItemID.BLOOD_ESSENCE_ACTIVE;
 	static final int BLOOD_RUNE = ItemID.BLOODRUNE;
+	static final Set<Integer> RUNE_POUCHES = ImmutableSet.of(
+		ItemID.BH_RUNE_POUCH,
+		ItemID.BH_RUNE_POUCH_TROUVER,
+		ItemID.DIVINE_RUNE_POUCH,
+		ItemID.DIVINE_RUNE_POUCH_TROUVER
+	);
 
 	// Objects
 	static final int RUNESTONE_NORTH = ObjectID.ARCEUUS_RUNESTONE_BASE_1;
